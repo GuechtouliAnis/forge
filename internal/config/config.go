@@ -1,3 +1,5 @@
+// internal/config/config.go
+
 package config
 
 type Config struct {
@@ -13,6 +15,7 @@ type EnvConfig struct {
 	Add         EnvAdd
 	Check       EnvCheck
 	Example     EnvExample
+	Scan        EnvScan
 }
 
 // ENV ADD
@@ -33,6 +36,14 @@ type EnvCheck struct {
 // ENV EXAMPLE
 type EnvExample struct {
 	InvalidKeys string `toml:"invalid_keys"`
+}
+
+// ENV SCAN
+type EnvScan struct {
+	CheckLevel  string   `toml:"check_level"`
+	IgnoreKeys  []string `toml:"ignore_keys"`
+	IgnoreCodes []string `toml:"ignore_codes"`
+	Exclude     []string `toml:"exclude"`
 }
 
 // === GIT ===
@@ -80,6 +91,8 @@ func defaults() *Config {
 				OnFileSizeViolation: "warn",
 			},
 			Clean: GitClean{
+				StaleDays:           30,
+				CommitsBehind:       10,
 				FetchRemote:         true,
 				FetchTimeoutSeconds: 30,
 				MaxWorkers:          0,
@@ -103,6 +116,9 @@ func defaults() *Config {
 			},
 			Example: EnvExample{
 				InvalidKeys: "warn",
+			},
+			Scan: EnvScan{
+				CheckLevel: "warn",
 			},
 		},
 	}
