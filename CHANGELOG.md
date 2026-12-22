@@ -1,5 +1,25 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.10.0] - 2026-12-22
+
+### Added
+- `forge repo report` command: prints a read-only, offline health summary of the current repository in six sections (`config`, `env`, `files`, `git`, `safety`, `release`), with a hint to the command that shows the details. Exits `1` on errors only; `-e`/`--error` shows errors only.
+- `forge repo report` safety checks: env files and private keys tracked by git (error), env variants such as `.env.prod`, files matching `git.add.blocklist_patterns` or exceeding `git.add.max_file_size_mb`, and an existing `.env` missing from `.gitignore` (warning).
+- `-x`/`--exclude` flag on `forge env scan`: skips a path, directory or glob. Repeatable, and adds to `env.scan.exclude`.
+- Tests for `forge repo report` (`internal/report/report_test.go`).
+- `[report]` config section: `check_level` (`warn`/`error`), `skip` (sections to leave out) and `required_files` (files that must exist at the repository root).
+
+### Changed
+- `forge git clean`: branch detection moved to `cleanDiagnose.go`, separate from printing and deletion, so `forge repo report` can reuse it. No change in behaviour.
+- `forge env check`: an unquoted value containing spaces (e.g. `DRIVER={ODBC Driver 18 for SQL Server}`) is now a warning instead of an error, since dotenv libraries read it correctly and only `source .env` fails. It can be suppressed with the new `unquoted_spaces` code in `env.check.ignore_codes`.
+
+### Fixed
+- `env.scan.exclude`: `tests/*` only skipped files directly inside `tests/`. It now skips every level, like `tests`, `tests/` and `tests/**`.
+- `forge config new` template: added the `[env.scan]` section and removed the unused `[git]` `username`, `email` and `default_branch` keys. Both changes were listed in 1.9.0 but missing from it, so a newly generated config failed `forge config validate`.
+- `forge --version` reported `1.8.0` when installed with `go install ...@v1.9.0`.
+
 ## [1.9.0] - 2026-12-21
 
 ### Added

@@ -1,3 +1,5 @@
+// internal/git/clean/clean.go
+
 package git
 
 import (
@@ -8,7 +10,6 @@ import (
 	"os/signal"
 	"strconv"
 	"strings"
-	"sync"
 	"syscall"
 	"time"
 
@@ -25,7 +26,7 @@ import (
 //     the repository's default branch.
 //
 // A branch is flagged as stale if EITHER threshold is enabled and met (see
-// the `ageEnabled`/`behindEnabled` logic below). Protected branches (main,
+// isStale in cleanDiagnose.go). Protected branches (main,
 // master, or the detected default branch) and the currently checked-out
 // branch are always exempt and reported separately.
 //
@@ -65,9 +66,6 @@ func CleanGit(cfg config.GitClean, remove bool, force bool, offlineFlag bool) er
 	// wins, but the config's fetch_remote=false setting has the same effect
 	// if no flag was passed.
 	offline := offlineFlag || !cfg.FetchRemote
-
-	days := cfg.StaleDays
-	behind := cfg.CommitsBehind
 
 	// Synchronize with the remote and remove local references to branches
 	// that no longer exist on the server. This step is skipped entirely
@@ -114,186 +112,17 @@ func CleanGit(cfg config.GitClean, remove bool, force bool, offlineFlag bool) er
 		}
 	}
 
-	// Identify the current branch and exempt it from deletion
-	currentOut, err := exec.CommandContext(ctx, "git", "branch", "--show-current").Output()
+	// Read-only detection lives in cleanDiagnose.go so `forge repo report`
+	// can reuse it without printing or deleting anything.
+	stale, err := diagnose(ctx, cfg, defaultBranch)
 	if err != nil {
-		return fmt.Errorf("[git clean]: could not determine current branch: %w", err)
-	}
-	currentBranch := strings.TrimSpace(string(currentOut))
-
-	// Batch-fetch all branches with their commit timestamps
-	// Rather than shelling out once per branch (which would be O(n) process
-	// spawns), we issue a single `git for-each-ref` call and parse its
-	// output. Fields are NUL-separated (%00) since NUL is one of the few bytes
-	// git-check-ref-format guarantees cannot appear inside a ref name.
-	refOut, err := exec.CommandContext(ctx, "git", "for-each-ref",
-		"--format=%(refname:short)%00%(committerdate:unix)", "refs/heads/").Output()
-
-	if err != nil {
-		return fmt.Errorf("[git clean]: could not list branches: %w", err)
+		return err
 	}
 
-	branchLines := strings.Split(strings.TrimSpace(string(refOut)), "\n")
-	if len(branchLines) == 0 || (len(branchLines) == 1 && branchLines[0] == "") {
+	// Zero or one branch — nothing to evaluate.
+	if len(stale) <= 1 {
 		fmt.Println("[git clean]: No branches to clean.")
 		return nil
-	}
-
-	// staleMap indexes BranchInfo by branch name for O(1) lookups during the
-	// subsequent merged-status and behind-count passes. branchNames
-	// preserves the original iteration order so final output is stable and
-	// deterministic across runs.
-	staleMap := make(map[string]*BranchInfo)
-	var branchNames []string
-	now := time.Now()
-
-	for _, line := range branchLines {
-		parts := strings.SplitN(line, "\x00", 2)
-		if len(parts) != 2 {
-			// Malformed line
-			// Skip defensively
-			continue
-		}
-
-		branchName := parts[0]
-		timestampString := parts[1]
-
-		info := &BranchInfo{Name: branchName}
-		if lastCommitTimestamp, err := strconv.ParseInt(timestampString, 10, 64); err == nil {
-			info.DaysOld = int(now.Sub(time.Unix(lastCommitTimestamp, 0)).Hours() / 24)
-		}
-		staleMap[branchName] = info
-		branchNames = append(branchNames, branchName)
-	}
-
-	// Only the current branch exists — nothing to evaluate.
-	if len(branchNames) <= 1 {
-		fmt.Println("[git clean]: No branches to clean.")
-		return nil
-	}
-
-	// Batch-fetch merged status: which branches are already fully
-	// merged into the default branch. Non-fatal on failure — if this call
-	// errors, all branches simply keep their zero-value (unmerged) status,
-	// and evaluation continues on age/behind criteria alone.
-	mergedOut, err := exec.CommandContext(ctx, "git", "branch",
-		"--format=%(refname:short)", "--merged", defaultBranch).Output()
-
-	if err == nil {
-		for _, name := range strings.Split(strings.TrimSpace(string(mergedOut)), "\n") {
-			name = strings.TrimSpace(name)
-			if info, exists := staleMap[name]; exists {
-				info.Merged = true
-			}
-		}
-	}
-
-	// Classify branches, queue the rest for "behind" analysis
-	// Protected and current branches are settled immediately and excluded
-	// from the (more expensive) concurrent "commits behind" evaluation.
-	// Everything else goes into toEvaluate.
-	var toEvaluate []string
-
-	// Create a quick lookup map for user-protected branches
-	isConfigProtected := make(map[string]bool)
-	for _, b := range cfg.ProtectedBranches {
-		isConfigProtected[b] = true
-	}
-
-	for _, name := range branchNames {
-		info := staleMap[name]
-
-		// Changing 'switch name' to an expressionless switch lets us evaluate conditions
-		switch {
-		case name == "main" || name == "master" || name == defaultBranch || isConfigProtected[name]:
-			info.Protected = true
-		case name == currentBranch:
-			info.Current = true
-		default:
-			toEvaluate = append(toEvaluate, name)
-		}
-	}
-
-	// Concurrently compute "commits behind" for each candidate
-	// This is the most expensive part of the scan (one `git rev-list` call
-	// per branch), so it is parallelized across a worker pool sized by
-	// computeWorkerCount. Concurrency-safety note: workers only ever write
-	// to the `results` channel; staleMap is mutated exclusively by this
-	// goroutine as it drains `results`, so there is no concurrent write to
-	// shared state — provably race-free regardless of worker count.
-	if len(toEvaluate) > 0 {
-		numWorkers := computeWorkerCount(len(toEvaluate), cfg.MaxWorkers)
-		jobs := make(chan string)
-		results := make(chan behindResult, len(toEvaluate))
-		var wg sync.WaitGroup
-		wg.Add(numWorkers)
-
-		// Worker goroutines: each pulls branch names off `jobs` until the
-		// channel is closed, computes how many commits the default branch
-		// is ahead of that branch, and reports the result.
-		for w := 0; w < numWorkers; w++ {
-			go func() {
-				defer wg.Done()
-				for name := range jobs {
-					select {
-					case <-ctx.Done():
-						// Respect cancellation: report as interrupted rather
-						// than spawning another subprocess.
-						results <- behindResult{name: name, interrupted: true}
-					default:
-						// Each individual `git rev-list` call gets its own
-						// 5-second timeout so a single hung subprocess can't
-						// stall the entire worker pool indefinitely.
-						behindCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-						behindOut, err := exec.CommandContext(behindCtx, "git", "rev-list", "--count",
-							name+".."+defaultBranch).Output()
-						cancel()
-
-						n := 0
-						if err == nil {
-							n, _ = strconv.Atoi(strings.TrimSpace(string(behindOut)))
-						}
-						results <- behindResult{name: name, behind: n}
-					}
-				}
-			}()
-		}
-
-		// Producer: feeds branch names into `jobs`, aborting early if the
-		// context is cancelled mid-dispatch.
-		go func() {
-			defer close(jobs)
-			for _, name := range toEvaluate {
-				select {
-				case jobs <- name:
-				case <-ctx.Done():
-					return
-				}
-			}
-		}()
-
-		// Closer: waits for all workers to finish, then closes `results` so
-		// the consumer loop below terminates.
-		go func() {
-			wg.Wait()
-			close(results)
-		}()
-
-		// Consumer: the only goroutine that writes into staleMap, draining
-		// results as they arrive and merging them into the corresponding
-		// BranchInfo entries.
-		for r := range results {
-			info := staleMap[r.name]
-			info.Behind = r.behind
-			info.Interrupted = r.interrupted
-		}
-	}
-
-	// Rebuilt in original branchNames order so output is stable and
-	// deterministic, rather than relying on Go's unordered map iteration.
-	var stale []BranchInfo
-	for _, name := range branchNames {
-		stale = append(stale, *staleMap[name])
 	}
 
 	// If interrupted during the concurrent phase, report partial progress
@@ -312,11 +141,6 @@ func CleanGit(cfg config.GitClean, remove bool, force bool, offlineFlag bool) er
 	fmt.Printf("\n%-30s %-10s %-10s %-10s %s\n", "BRANCH", "DAYS OLD", "BEHIND", "MERGED", "STATUS")
 	fmt.Println(strings.Repeat("-", 75))
 
-	// Each threshold is independently toggleable: a zero/negative config
-	// value disables that criterion entirely (ageEnabled/behindEnabled),
-	// allowing users to clean by age only, by divergence only, or both.
-	ageEnabled := days > 0
-	behindEnabled := behind > 0
 	var toDelete []BranchInfo
 
 	for _, b := range stale {
@@ -327,11 +151,7 @@ func CleanGit(cfg config.GitClean, remove bool, force bool, offlineFlag bool) er
 			fmt.Printf("%-30s %-10s %-10s %-10s %s\n", b.Name, "-", "-", "-", "[PROTECTED]")
 		case b.Current:
 			fmt.Printf("%-30s %-10s %-10s %-10s %s\n", b.Name, "-", "-", "-", "[CURRENT — skipped]")
-		case (ageEnabled && b.DaysOld >= days) || (behindEnabled && b.Behind >= behind):
-			// Flagged stale if EITHER enabled criterion is met — this is a
-			// deliberate OR, not AND: a branch that's old OR far behind is
-			// still worth flagging, since either condition independently
-			// signals abandonment.
+		case isStale(b, cfg):
 			status := "[TO BE DELETED]"
 			if !remove {
 				status = "[STALE]"

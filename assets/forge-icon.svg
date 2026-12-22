@@ -1,0 +1,12 @@
+<!-- assets/forge-icon.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="t">
+<title id="t">Forge</title>
+<!-- Change the three colours here. -->
+<style>.lit{fill:#f6cf7a} .deep{fill:#b9781f} .stem{fill:#a86d1c}</style>
+
+<g transform="translate(256,256) scale(1.75) translate(-244,-246)"><path class="deep" d="M136,258 H350 V282 L316,290 C296,296 288,308 290,322 L322,342 V362 H190 V342 L222,322 C224,308 216,298 196,293 C168,288 146,276 136,258 Z"/>
+<path class="lit" d="M136,258 H350 V272 H256 L250,362 H190 V342 L222,322 C224,308 216,298 196,293 C168,288 146,276 136,258 Z"/><g transform="translate(222,190) rotate(-24)">
+<path class="stem" d="M20,-10 H128 Q134,-10 134,-4 V4 Q134,10 128,10 H20 Z"/>
+<path class="deep" d="M-24,-46 H24 L28,-30 V46 H-28 V-30 Z"/>
+<path class="lit" d="M-24,-46 H0 V46 H-28 V-30 Z"/></g></g>
+</svg>

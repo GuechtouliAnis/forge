@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -94,16 +95,20 @@ func walkFiles(root string) ([]string, error) {
 
 // IsExcluded reports whether a relative path matches any exclude pattern.
 // A pattern matches the full relative path, the base name, or a leading
-// directory prefix ("tests" excludes everything under tests/).
+// directory prefix. "tests", "tests/", "tests/*" and "tests/**" all exclude
+// everything under tests/, at any depth.
 func IsExcluded(rel string, patterns []string) bool {
 	slash := filepath.ToSlash(rel)
 	base := filepath.Base(rel)
 	for _, p := range patterns {
-		p = strings.TrimSuffix(filepath.ToSlash(p), "/")
+		p = strings.TrimPrefix(filepath.ToSlash(p), "./")
+		p = strings.TrimSuffix(p, "/**")
+		p = strings.TrimSuffix(p, "/*")
+		p = strings.TrimSuffix(p, "/")
 		if p == "" {
 			continue
 		}
-		if ok, _ := filepath.Match(p, slash); ok {
+		if ok, _ := path.Match(p, slash); ok {
 			return true
 		}
 		if ok, _ := filepath.Match(p, base); ok {

@@ -1,9 +1,10 @@
-# Forge 🔨
+<p align="center"><img src="assets/forge-icon.svg" width="160" alt="Forge logo"></p>
+
+<h1 align="center">Forge</h1>
 
 Forge is a developer CLI that scaffolds repositories and manages environment files — so you spend less time on setup and more time building.
 
-> Forge is designed for Linux and macOS. Windows is not currently supported.<br/>
-> ⚠️ Forge is in early development. APIs and commands are subject to change.
+> Forge is developed on Linux and also works on Windows. macOS builds but has not been tested yet.<br/>
 
 ## Commands
 
@@ -54,6 +55,8 @@ forge env scan services/api     # scan a subdirectory
 forge env scan -v               # list every code location per key
 forge env scan -e               # errors only
 forge env scan -f .env.example  # compare against another file (CI)
+forge env scan -x tests         # skip a directory (repeatable; adds to env.scan.exclude)
+forge env scan -x "*_test.go"   # skip by glob; quote it so the shell does not expand it
 ```
 
 #### `forge env add`
@@ -122,16 +125,42 @@ forge repo init my-project --lang go --license apache   # Go gitignore, Apache l
 
 ---
 
+### `forge report`
+Prints a one-screen health summary of the current repository, with the command that shows the details for each problem. It covers `.forge.toml` validity, `env check` and `env scan` results, required files, uncommitted and unpushed work, stale branches, env files or private keys tracked by git, and whether the changelog matches the latest tag. Read-only and offline. Exits `1` on errors only; warnings alone exit `0`.
+```bash
+forge report      # full report
+forge report -e   # errors only
+```
+
+Configure it in `.forge.toml`:
+```toml
+[report]
+check_level = "warn"                    # "error" is the same as always passing -e
+skip = ["release"]                      # config, env, files, git, safety, release
+required_files = ["README", "PLAN.md"]  # files that must exist at the repo root
+```
+
+---
+
 ### `forge git`
 Opinionated git helpers — not a git replacement. Forge handles commit structure and convention enforcement; for everything else, use git directly.
 ```bash
 forge git   # prints help and available subcommands
 ```
 
-#### `forge git commit`
-Validates a commit message against the domains and format defined in `.forge.toml`. Falls back to defaults if no config file exists.
+#### `forge git add`
+Stages files after checking them. `.env` files are always rejected, files matching `git.add.blocklist_patterns` are blocked, and files over `git.add.max_file_size_mb` are handled according to `git.add.on_file_size_violation`.
 ```bash
-forge git commit "[FEAT] add config loader"  # validate
+forge git add main.go cmd/   # stage files or directories
+forge git add . --dry-run    # preview what would be staged or blocked
+```
+
+#### `forge git commit`
+Validates the message against the domains and format defined in `.forge.toml`, then commits the staged changes. Falls back to defaults if no config file exists.
+```bash
+forge git commit -m "[FEAT] add config loader"            # validate and commit
+forge git commit -m "[FEAT] add config loader" --dry-run  # run the checks without committing
+forge git commit --amend                                  # amend, reusing the previous message
 ```
 
 #### `forge git clean`
@@ -147,11 +176,10 @@ forge git clean --days 30 --remove --force  # delete without prompt
 #### `forge git restore`
 Recovers a deleted or modified file from git history using fuzzy path matching. Deletion commits are filtered from the picker. Restored file is left unstaged for review.
 ```bash
-forge git restore                   # fuzzy match, interactive commit picker
-forge git restore  --latest         # skip menu, restore from most recent non-deletion commit
-forge git restore  --commit         # pin to a specific commit
-forge git restore  --dry-run        # preview match and target commit, no changes
-forge git restore  --force          # overwrite dirty or ignored files without prompt
+forge git restore config.go                  # fuzzy match, interactive commit picker
+forge git restore config.go --latest         # skip menu, restore from most recent non-deletion commit
+forge git restore config.go --commit <hash>  # restore from a specific commit
+forge git restore config.go --dry-run        # preview match and target commit, no changes
 ```
 
 ---
@@ -160,7 +188,7 @@ forge git restore  --force          # overwrite dirty or ignored files without p
 
 **Using Go:**
 ```bash
-go install github.com/GuechtouliAnis/forge@v1.9.0
+go install github.com/GuechtouliAnis/forge@v1.10.0
 ```
 > Ensure `$(go env GOPATH)/bin` is in your `PATH`. On most systems this is `~/go/bin`.
 

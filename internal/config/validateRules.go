@@ -16,9 +16,12 @@ var (
 	EnvCheckCodes = []string{
 		"empty_value", "trailing_whitespace", "consecutive_blank_lines",
 		"commented_key_has_value", "example_conformity", "example_has_value",
-		"file_ends_with_blank", "lowercase_key",
+		"file_ends_with_blank", "lowercase_key", "unquoted_spaces",
 	}
 	EnvScanCodes = []string{"missing_key", "commented_key", "missing_example", "unused_key"}
+
+	// ReportSections are the sections `forge report` can skip.
+	ReportSections = []string{"config", "env", "files", "git", "safety", "release"}
 )
 
 var (
@@ -138,6 +141,13 @@ func checkValues(c *Config) []ValidationIssue {
 	v.nonNegative("git.commit.message_max_length", cm.MessageMaxLen)
 	v.oneOf("git.commit.staged_ignored_files_mode", cm.StagedIgnoredFilesMode, "warn", "block")
 
+	// ——— report ———
+	v.oneOf("report.check_level", c.Report.CheckLevel, "warn", "error")
+	v.known("report.skip", "section", c.Report.Skip, ReportSections)
+	v.dupes("report.skip", c.Report.Skip)
+	v.nonEmptyEntries("report.required_files", c.Report.RequiredFiles)
+	v.dupes("report.required_files", c.Report.RequiredFiles)
+
 	return v.issues
 }
 
@@ -191,6 +201,11 @@ func (v *validator) dupes(key string, list []string) {
 }
 
 func (v *validator) codes(key string, list, valid []string) {
+	v.known(key, "code", list, valid)
+}
+
+// known reports entries that are not in valid, suggesting the closest one.
+func (v *validator) known(key, what string, list, valid []string) {
 	for _, c := range list {
 		ok := false
 		for _, x := range valid {
@@ -200,7 +215,7 @@ func (v *validator) codes(key string, list, valid []string) {
 			}
 		}
 		if !ok {
-			msg := fmt.Sprintf("unknown code %q", c)
+			msg := fmt.Sprintf("unknown %s %q", what, c)
 			if s := closest(c, valid); s != "" {
 				msg += fmt.Sprintf(" — did you mean %q?", s)
 			}

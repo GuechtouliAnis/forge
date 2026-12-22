@@ -116,6 +116,16 @@ func TestValidateTypeAndSyntaxErrors(t *testing.T) {
 	}
 }
 
+func TestValidateReport(t *testing.T) {
+	issues := ValidateBytes([]byte("[report]\ncheck_level = \"all\"\nskip = [\"fils\"]\n"))
+	if findIssue(issues, "report.check_level", "invalid value") == nil {
+		t.Errorf("bad check_level not reported: %+v", issues)
+	}
+	if findIssue(issues, "report.skip", `unknown section "fils" — did you mean "files"`) == nil {
+		t.Errorf("unknown section not reported: %+v", issues)
+	}
+}
+
 func TestValidateEmptyFileIsClean(t *testing.T) {
 	if issues := ValidateBytes(nil); len(issues) != 0 {
 		t.Errorf("empty config should be valid (defaults): %+v", issues)

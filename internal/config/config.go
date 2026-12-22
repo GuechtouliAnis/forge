@@ -3,8 +3,16 @@
 package config
 
 type Config struct {
-	Git GitConfig `toml:"git"`
-	Env EnvConfig `toml:"env"`
+	Git    GitConfig    `toml:"git"`
+	Env    EnvConfig    `toml:"env"`
+	Report ReportConfig `toml:"report"`
+}
+
+// === REPORT ===
+type ReportConfig struct {
+	CheckLevel    string   `toml:"check_level"`
+	Skip          []string `toml:"skip"`
+	RequiredFiles []string `toml:"required_files"`
 }
 
 // === ENV ===
@@ -81,6 +89,11 @@ type GitClean struct {
 }
 
 // === DEFAULT VALUES ===
+
+// Default returns a config holding only built-in defaults, for callers that
+// must keep going when .forge.toml cannot be decoded.
+func Default() *Config { return defaults() }
+
 func defaults() *Config {
 	return &Config{
 
@@ -120,6 +133,12 @@ func defaults() *Config {
 			Scan: EnvScan{
 				CheckLevel: "warn",
 			},
+		},
+
+		// REPORT
+		Report: ReportConfig{
+			CheckLevel:    "warn",
+			RequiredFiles: []string{"README", "LICENSE", "CHANGELOG", ".gitignore"},
 		},
 	}
 }

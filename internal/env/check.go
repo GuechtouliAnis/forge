@@ -1,3 +1,5 @@
+// internal/env/check.go
+
 package env
 
 import (
@@ -174,6 +176,11 @@ func CheckEnv(path, examplePath string, level int, cfg config.EnvCheck) ([]Check
 		// ! [ERROR] - unclosed quotation
 		trimmedVal := strings.TrimSpace(value)
 		if issue := ValidateValue(trimmedKey, trimmedVal, lineNum); issue != nil {
+			issues = append(issues, *issue)
+		}
+
+		// ? [WARN] - unquoted value containing spaces
+		if issue := UnquotedSpaces(trimmedKey, trimmedVal, lineNum); ShouldAdd(issue, level, cfg, "unquoted_spaces") {
 			issues = append(issues, *issue)
 		}
 

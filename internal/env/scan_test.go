@@ -126,6 +126,18 @@ func TestIsExcluded(t *testing.T) {
 	}
 }
 
+func TestIsExcludedDirectoryForms(t *testing.T) {
+	for _, p := range []string{"tests", "tests/", "tests/*", "tests/**", "./tests"} {
+		for path, want := range map[string]bool{
+			"tests/a.py": true, "tests/unit/deep/b.py": true, "app/main.py": false, "tests_util.py": false,
+		} {
+			if got := IsExcluded(path, []string{p}); got != want {
+				t.Errorf("pattern %q, path %s: got %v, want %v", p, path, got, want)
+			}
+		}
+	}
+}
+
 func TestMatchesAny(t *testing.T) {
 	if !MatchesAny("AWS_REGION", []string{"AWS_*"}) || MatchesAny("DB_URL", []string{"AWS_*"}) {
 		t.Error("glob matching broken")

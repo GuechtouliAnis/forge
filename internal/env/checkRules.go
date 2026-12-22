@@ -1,3 +1,5 @@
+// internal/env/checkRules.go
+
 package env
 
 import (
@@ -53,24 +55,36 @@ func EmptyKey(key string, lineNum int) *CheckIssue {
 	return nil
 }
 
+// ValidateValue reports quoted values whose closing quote is missing.
 func ValidateValue(key string, value string, lineNum int) *CheckIssue {
-	if len(value) > 0 && (value[0] == '"' || value[0] == '\'') {
-		quote := value[0]
-		if strings.IndexByte(value[1:], quote) < 0 {
-			return &CheckIssue{Line: lineNum, Severity: LevelError,
-				Message: fmt.Sprintf("unclosed quote for key: %q", key)}
-		}
-	} else {
-		checkVal := value
-		if hashIdx := strings.Index(value, "#"); hashIdx >= 0 {
-			checkVal = strings.TrimSpace(value[:hashIdx])
-		}
-		if strings.ContainsAny(checkVal, " \t") {
-			return &CheckIssue{Line: lineNum, Severity: LevelError,
-				Message: fmt.Sprintf("unquoted value contains spaces for key: %q", key)}
-		}
+	if !isQuoted(value) {
+		return nil
+	}
+	if strings.IndexByte(value[1:], value[0]) < 0 {
+		return &CheckIssue{Line: lineNum, Severity: LevelError,
+			Message: fmt.Sprintf("unclosed quote for key: %q", key)}
 	}
 	return nil
+}
+
+// UnquotedSpaces reports unquoted values containing whitespace. A warning, not
+// an error: dotenv libraries read them correctly, but `source .env` does not.
+func UnquotedSpaces(key string, value string, lineNum int) *CheckIssue {
+	if isQuoted(value) {
+		return nil
+	}
+	if hashIdx := strings.Index(value, "#"); hashIdx >= 0 {
+		value = strings.TrimSpace(value[:hashIdx])
+	}
+	if strings.ContainsAny(value, " \t") {
+		return &CheckIssue{Line: lineNum, Severity: LevelWarn,
+			Message: fmt.Sprintf("unquoted value contains spaces for key: %q (dotenv libraries accept it, 'source .env' does not)", key)}
+	}
+	return nil
+}
+
+func isQuoted(value string) bool {
+	return len(value) > 0 && (value[0] == '"' || value[0] == '\'')
 }
 
 func LowercaseKey(key string, lineNum int, allowed []string) *CheckIssue {

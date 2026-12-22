@@ -10,6 +10,7 @@ import (
 	cmdenv "github.com/GuechtouliAnis/forge/cmd/env"
 	cmdgit "github.com/GuechtouliAnis/forge/cmd/git"
 	cmdrepo "github.com/GuechtouliAnis/forge/cmd/repo"
+	cmdreport "github.com/GuechtouliAnis/forge/cmd/report"
 	"github.com/spf13/cobra"
 )
 
@@ -19,7 +20,7 @@ var rootCmd = &cobra.Command{
 	Use:           "forge",
 	Short:         "Developer CLI for scaffolding repos and managing env files",
 	Long:          "Forge — scaffold repositories, generate licenses, READMEs, and manage environment files without the boilerplate.",
-	Version:       "1.9.0",
+	Version:       "1.10.0",
 	SilenceErrors: true,
 	SilenceUsage:  true,
 }
@@ -35,6 +36,7 @@ func init() {
 	cmdenv.Register(rootCmd)
 	cmdgit.Register(rootCmd)
 	cmdrepo.Register(rootCmd)
+	cmdreport.Register(rootCmd)
 }
 
 // Execute is called by main.go to start the CLI.

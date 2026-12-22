@@ -32,7 +32,7 @@ ignore_keys = []
 # Suppress specific check categories globally.
 # Valid codes: "empty_value", "trailing_whitespace", "consecutive_blank_lines",
 #              "commented_key_has_value", "example_conformity", "example_has_value",
-#              "file_ends_with_blank", "lowercase_key"
+#              "file_ends_with_blank", "lowercase_key", "unquoted_spaces"
 ignore_codes = []
 
 # Keys that must exist in .env — Forge errors if any are missing.
@@ -51,11 +51,39 @@ max_consecutive_blanks = 1
 invalid_keys = "warn"   # "warn" | "skip" | "include"
 
 
-# ——— GIT ——————————————————————————————————————————————————————————————————————
-[git]
-username = ""
-email = ""
-default_branch = "main"
+# ——— ENV SCAN —————————————————————————————————————————————————————————————————
+[env.scan]
+# Minimum severity level to report. "warn" reports everything, "error" reports errors only.
+# Values: "warn" | "error"
+check_level = "warn"
+
+# Keys to skip entirely. Glob patterns are allowed — e.g. ["AWS_*", "SENTRY_DSN"].
+# OS/shell/CI variables (PATH, HOME, CI, GITHUB_*, ...) are always ignored.
+ignore_keys = []
+
+# Suppress specific finding categories.
+# Valid codes: "missing_key", "commented_key", "missing_example", "unused_key"
+ignore_codes = []
+
+# Paths to skip, relative to the scan root. Matches full path, base name,
+# or a directory prefix — e.g. ["tests", "scripts/*.py", "*_test.go"].
+# Inside a git repo, .gitignore'd files are already skipped.
+exclude = []
+
+
+# ——— REPORT ———————————————————————————————————————————————————————————————————
+[report]
+# Minimum severity level to show. "error" is the same as always passing -e.
+# Values: "warn" | "error"
+check_level = "warn"
+
+# Sections to leave out of the report. Skipped sections cannot fail it either.
+# Values: "config", "env", "files", "git", "safety", "release"
+skip = []
+
+# Files that must exist at the repository root. Without an extension, any is
+# accepted (LICENSE, license.md). Add your own, e.g. "PLAN.md" or "docs/API.md".
+required_files = ["README", "LICENSE", "CHANGELOG", ".gitignore"]
 
 
 # ——— GIT ADD ——————————————————————————————————————————————————————————————————
@@ -111,6 +139,7 @@ format = "[{domain}] {message}"
 # Allowed domain prefixes for commit messages.
 # Set to [""] to disable domain enforcement (useful when format omits {domain}).
 domain = [
+    "INIT",   # Initial commit
     "FEAT",   # New feature
     "FIX",    # Bug fix
     "REFACT", # Refactoring (no behaviour change)

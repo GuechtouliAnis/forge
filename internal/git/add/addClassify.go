@@ -1,3 +1,5 @@
+// internal/git/add/addClassify.go
+
 package git
 
 import (
@@ -23,7 +25,7 @@ func classifyFile(f resolvedFile, cfg config.GitAdd, envDefaultFile string, dryR
 
 	path := f.Path
 
-	if isHardcodedBlock(path, envDefaultFile) {
+	if IsHardcodedBlock(path, envDefaultFile) {
 		fmt.Printf("[git add]: '%s' cannot be staged via forge git add\n", path)
 		return fileResult{
 			Path:  path,
@@ -31,7 +33,7 @@ func classifyFile(f resolvedFile, cfg config.GitAdd, envDefaultFile string, dryR
 			Code:  f.Code}, false, nil
 	}
 
-	if matched, pattern := matchesBlocklist(path, cfg.BlocklistPatterns); matched {
+	if matched, pattern := MatchesBlocklist(path, cfg.BlocklistPatterns); matched {
 		fmt.Printf("[git add]: blocked — '%s' matches pattern '%s'\n", path, pattern)
 		return fileResult{
 			Path:   path,
@@ -106,12 +108,12 @@ func classifyFile(f resolvedFile, cfg config.GitAdd, envDefaultFile string, dryR
 	}
 }
 
-// isHardcodedBlock reports whether a file is unconditionally rejected:
+// IsHardcodedBlock reports whether a file is unconditionally rejected:
 // the .env file itself, or the project's configured env default file.
 // These two names are rejected regardless of blocklist_patterns configuration,
 // forge git add can never be the mechanism by which a secrets file is
 // staged by accident.
-func isHardcodedBlock(path, envDefaultFile string) bool {
+func IsHardcodedBlock(path, envDefaultFile string) bool {
 
 	base := filepath.Base(path)
 
@@ -122,13 +124,13 @@ func isHardcodedBlock(path, envDefaultFile string) bool {
 	return envDefaultFile != "" && base == filepath.Base(envDefaultFile)
 }
 
-// matchesBlocklist tests a file's base name — not its full path — against
+// MatchesBlocklist tests a file's base name — not its full path — against
 // each configured glob pattern, case-insensitively (so "ID_RSA" and
 // "id_rsa" are treated identically). Matching on the base name keeps
 // extension-style patterns like "*.pem" working regardless of which
 // directory the file lives in. Returns the first matching pattern for use
 // in the blocked-file message.
-func matchesBlocklist(path string, patterns []string) (ok bool, pattern string) {
+func MatchesBlocklist(path string, patterns []string) (ok bool, pattern string) {
 
 	base := strings.ToLower(filepath.Base(path))
 

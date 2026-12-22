@@ -5,6 +5,7 @@ package cmdenv
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/GuechtouliAnis/forge/internal/config"
 	"github.com/GuechtouliAnis/forge/internal/env"
@@ -15,6 +16,7 @@ var (
 	envScanError   bool
 	envScanVerbose bool
 	envScanFile    string
+	envScanExclude []string
 )
 
 // envScanCmd scans source code for env var references and cross-checks
@@ -65,12 +67,21 @@ ${X:-d}, os.LookupEnv) are reported as warnings instead of errors.`,
 			level = env.LevelError
 		}
 
+		// -x adds to the config list, it does not replace it
+		scanCfg := cfg.Env.Scan
+		scanCfg.Exclude = append(append([]string{}, scanCfg.Exclude...), envScanExclude...)
+		for _, p := range envScanExclude {
+			if _, err := filepath.Match(p, ""); err != nil {
+				return fmt.Errorf("[env scan]: invalid exclude pattern %q", p)
+			}
+		}
+
 		res, err := env.ScanEnv(cmd.Context(), env.ScanOptions{
 			Root:        root,
 			EnvPath:     envPath,
 			ExamplePath: cfg.Env.ExampleFile,
 			Level:       level,
-			Cfg:         cfg.Env.Scan,
+			Cfg:         scanCfg,
 		})
 		if err != nil {
 			return fmt.Errorf("[env scan]: %w", err)
@@ -92,5 +103,6 @@ func init() {
 	envScanCmd.Flags().BoolVarP(&envScanError, "error", "e", false, "show errors only")
 	envScanCmd.Flags().BoolVarP(&envScanVerbose, "verbose", "v", false, "list every code location for each key")
 	envScanCmd.Flags().StringVarP(&envScanFile, "file", "f", "", "env file to compare against (default: env.default_file)")
+	envScanCmd.Flags().StringSliceVarP(&envScanExclude, "exclude", "x", nil, "path, directory or quoted glob to skip, repeatable (adds to env.scan.exclude)")
 	envCmd.AddCommand(envScanCmd)
 }
