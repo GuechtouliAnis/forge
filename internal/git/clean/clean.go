@@ -112,7 +112,7 @@ func CleanGit(cfg config.GitClean, remove bool, force bool, offlineFlag bool) er
 		}
 	}
 
-	// Read-only detection lives in cleanDiagnose.go so `forge repo report`
+	// Read-only detection lives in cleanDiagnose.go so `forge report`
 	// can reuse it without printing or deleting anything.
 	stale, err := diagnose(ctx, cfg, defaultBranch)
 	if err != nil {
