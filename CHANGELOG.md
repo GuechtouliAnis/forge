@@ -1,6 +1,15 @@
 # Changelog
 
-## [Unreleased]
+## [1.9.0] - 2026-12-21
+
+### Added
+- `forge env scan` command: scans Python, Go, JS/TS and docker compose files for env var references and reports keys used in code but missing from `.env` (`missing_key`), commented out in `.env` (`commented_key`), missing from `.env.example` (`missing_example`), or defined in `.env` but never referenced (`unused_key`).
+- `forge env scan` detects call-site fallbacks (`os.getenv("X", "d")`, `os.environ.get("X", d)`, `process.env.X || "d"`, `??`, `${X:-d}`, `os.LookupEnv`) and downgrades the finding to a warning when every usage of a key has one.
+- `forge env scan` flags: `-v`/`--verbose` (list every code location), `-e`/`--error` (errors only), `-f`/`--file` (compare against another env file, e.g. `.env.example` in CI).
+- `[env.scan]` config section: `check_level`, `ignore_keys` (glob patterns allowed, e.g. `AWS_*`), `ignore_codes`, `exclude` (path globs / directory prefixes).
+- Unit and `t.TempDir()` integration tests for `forge env scan` (`internal/env/scan_test.go`).
+- `forge config validate` command: checks `.forge.toml` for syntax errors, unknown keys with "did you mean" suggestions, type mismatches, invalid enum values, out-of-range numbers, invalid glob patterns, unknown `ignore_codes`, unknown `git.commit.format` placeholders, and contradictory settings. Exits `1` on issues; `-e`/`--error` shows errors only.
+- Unit tests for `forge config validate` (`internal/config/validate_test.go`), including a guard that the shipped template and the repo's own `.forge.toml` validate cleanly.
 
 ### Changed
 - Refactored the internal architecture of all `forge git` commands (`add`, `clean`, `commit`, and `restore`), migrating them from a monolithic `internal/git` package into isolated, command-specific subpackages (`internal/git/add`, `internal/git/clean`, etc.).
@@ -10,6 +19,8 @@
 - Standardized CLI output formatting, warnings, error messages, and user prompts across all `forge git` commands with consistent `[git <command>]:` prefixes.
 
 ### Fixed
+- `forge git clean` flagged no branches when `.forge.toml` was absent or omitted `stale_days`/`commits_behind`: config defaults were `0` (disabled) and overrode the `--days 30`/`--behind 10` flag defaults. Defaults are now `30` and `10`.
+- Removed the unused `[git]` `username`, `email`, and `default_branch` keys from the `forge config new` template — no command read them.
 - Fixed a bug in `forge git add` where explicit unstaged deletions were rejected with a "path does not exist" error instead of successfully staging the deletion.
 
 ### Removed

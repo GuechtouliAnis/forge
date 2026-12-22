@@ -20,6 +20,14 @@ forge config new              # generate .forge.toml in current directory
 forge config new path/to/dir  # generate .forge.toml in specified directory
 ```
 
+#### `forge config validate`
+Checks `.forge.toml` for syntax errors, unknown keys (with "did you mean" suggestions), wrong types, invalid values, out-of-range numbers, bad glob patterns, and contradictory settings (e.g. a key that is both required and ignored). Uses the same upward lookup as every other command. Read-only; exits `1` when issues are found.
+```bash
+forge config validate                  # validate the discovered .forge.toml
+forge config validate path/.forge.toml # validate a specific file
+forge config validate -e               # errors only
+```
+
 ---
 
 ### `forge env`
@@ -34,6 +42,18 @@ Validates a `.env` file against key naming rules, reporting errors and warnings 
 forge env check            # validate .env, show errors and warnings
 forge env check -e         # show errors only
 forge env check .env.prod  # validate a specific file
+```
+
+#### `forge env scan`
+Scans Python, Go, JS/TS and docker compose files for environment variable references (`os.getenv`, `os.environ`, `os.Getenv`, `process.env`, `import.meta.env`, `${VAR}`, ...) and cross-checks them against `.env` and `.env.example`. Respects `.gitignore` inside a git repo. Read-only; exits `1` when issues are found.
+
+Reports keys that are used but missing from `.env` (error), used but commented out in `.env` (error), used but missing from `.env.example` (warn), and defined in `.env` but never referenced (warn). A key whose every usage has a fallback in code (`getenv("X", "d")`, `X || "d"`, `${X:-d}`, `os.LookupEnv`) is downgraded to a warning.
+```bash
+forge env scan                  # scan current directory against .env
+forge env scan services/api     # scan a subdirectory
+forge env scan -v               # list every code location per key
+forge env scan -e               # errors only
+forge env scan -f .env.example  # compare against another file (CI)
 ```
 
 #### `forge env add`
@@ -140,7 +160,7 @@ forge git restore  --force          # overwrite dirty or ignored files without p
 
 **Using Go:**
 ```bash
-go install github.com/GuechtouliAnis/forge@v1.8.0
+go install github.com/GuechtouliAnis/forge@v1.9.0
 ```
 > Ensure `$(go env GOPATH)/bin` is in your `PATH`. On most systems this is `~/go/bin`.
 
