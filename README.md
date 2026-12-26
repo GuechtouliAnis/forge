@@ -4,7 +4,7 @@
 
 Forge is a developer CLI that scaffolds repositories and manages environment files — so you spend less time on setup and more time building.
 
-> Forge is developed on Linux and also works on Windows. macOS builds but has not been tested yet.<br/>
+> Forge runs on Linux, macOS and Windows, and is tested on all three.
 
 ## Commands
 
