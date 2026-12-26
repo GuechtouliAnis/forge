@@ -29,6 +29,24 @@ forge config validate path/.forge.toml # validate a specific file
 forge config validate -e               # errors only
 ```
 
+#### `forge config global`
+Opens your personal settings in your editor, creating them on first use, and checks them when you close it. They hold your name, GitHub username, default license, editor, and the templates to add to every new repository. They apply to you on this machine; project rules stay in `.forge.toml`.
+```bash
+forge config global         # edit your personal settings
+forge config global --path  # print where the file is
+forge config global -e nano # use another editor this time
+```
+```toml
+[user]
+author = "Jane Doe"
+github = "janedoe"
+license = "mit"
+editor = "code"             # empty: your code editor if one is installed
+
+[repo.init]
+templates = ["PLAN.md"]   # added by forge repo init
+```
+
 ---
 
 ### `forge env`
@@ -76,45 +94,50 @@ forge env example -y   # overwrite existing .env.example without prompt
 > `forge env example` is currently in beta — review your `.env.example` before committing.
 ---
 
+### `forge template`
+Keeps your standard files in one place and copies them into any repository. Forge ships templates for `README.md`, `CHANGELOG.md`, `LICENSE` and `.gitignore`. Your own version of a file always takes priority over the built-in one. Asks before overwriting an existing file.
+```bash
+forge template README.md          # copy the README template here
+forge template .gitignore go      # versions: generic, go, python
+forge template LICENSE apache     # versions: mit, apache, gpl, agpl, bsd
+forge template PLAN.md --to docs  # copy into another folder
+```
+
+Manage the templates:
+```bash
+forge template ls                           # list forge's templates and yours
+forge template new PLAN.md                  # write your own in your editor
+forge template new PLAN.md --from ./PLAN.md # save a file you already have
+forge template new .gitignore rust          # add a version to an existing template
+forge template edit README.md               # change it; built-in ones become your own copy
+forge template edit README.md -e nano       # use another editor this time
+forge template reset README.md              # bring back forge's original
+forge template rm PLAN.md                   # delete one of your own
+forge template path                         # print where yours are stored
+```
+
+These placeholders are filled in on copy: `{project-name}`, `{author}`, `{author-link}`, `{date}` and `{year}`. Any other text in braces is left alone.
+
+| System | Your templates and settings |
+|---|---|
+| Linux | `~/.config/forge/` |
+| macOS | `~/Library/Application Support/forge/` |
+| Windows | `%AppData%\forge\` |
+
+Set `FORGE_CONFIG_DIR` to use another folder, for example one you keep in git.
+
+---
+
 ### `forge repo`
-Groups all repository lifecycle subcommands — scaffold, generate, and manage your repo structure.
+Creates new repositories.
 ```bash
 forge repo   # prints help and available subcommands
 ```
 
-#### `forge repo gitignore`
-Generates a `.gitignore` from an embedded template for the declared language, or a generic one if no language is provided. Prompts before overwriting an existing `.gitignore`.
-```bash
-forge repo gitignore                    # generate a generic .gitignore
-forge repo gitignore python             # generate a Python .gitignore
-forge repo gitignore go                 # generate a Go .gitignore
-forge repo gitignore go path/to/dir     # generate a Go .gitignore in specified directory
-```
-
-#### `forge repo readme`
-Generates a `README.md` scaffold in the current or specified directory. Project name is inferred from the directory name. Author is read from `git config user.name`, falls back to a prompt if not set.
-```bash
-forge repo readme              # generate README.md in current directory
-forge repo readme path/to/dir  # generate README.md in specified directory
-```
-
-#### `forge repo license`
-Generates a `LICENSE` file in the current or specified directory. Author is read from `git config user.name`, falls back to a prompt if not set. Year is inferred from the system clock. Defaults to MIT if no license type is provided.
-```bash
-forge repo license             # generate MIT LICENSE in current directory
-forge repo license apache      # generate Apache LICENSE
-forge repo license gpl path/   # generate GPL LICENSE in specified directory
-```
-
-#### `forge repo changelog`
-Generates a `CHANGELOG.md` scaffold in the current or specified directory. Handles any casing variant of existing changelog files before overwriting.
-```bash
-forge repo changelog              # generate CHANGELOG.md in current directory
-forge repo changelog path/to/dir  # generate CHANGELOG.md in specified directory
-```
+> `forge repo readme`, `license`, `gitignore` and `changelog` still work, but will be removed in 2.0.0. Use `forge template` instead.
 
 #### `forge repo init`
-Initializes a new git repository with forge scaffolding — generates a `.gitignore`, `README.md`, `LICENSE`, and `CHANGELOG.md` in one shot. Defaults to generic gitignore and MIT license if no options provided.
+Initializes a new git repository with forge scaffolding — generates a `.gitignore`, `README.md`, `LICENSE`, and `CHANGELOG.md` in one shot, using your own versions if you have any, plus the templates listed in your personal settings. Defaults to the generic gitignore and to your default license, or MIT.
 ```bash
 forge repo init                                         # initialize current directory
 forge repo init my-project                              # create and initialize a new directory
@@ -188,9 +211,9 @@ forge git restore config.go --dry-run        # preview match and target commit, 
 
 **Using Go:**
 ```bash
-go install github.com/GuechtouliAnis/forge@v1.10.0
+go install github.com/GuechtouliAnis/forge@v1.11.0
 ```
-> Ensure `$(go env GOPATH)/bin` is in your `PATH`. On most systems this is `~/go/bin`.
+> Ensure `$(go env GOPATH)/bin` is in your `PATH`. On most systems this is `~/go/bin`. On NixOS with Home Manager, add `home.sessionPath = [ "$HOME/go/bin" ];`.
 
 **Build from source:**
 ```bash

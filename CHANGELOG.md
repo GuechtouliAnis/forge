@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-26
+
+### Added
+- `forge template <file> [version]` command: copies a template into the current folder, or another one with `--to`. The user's own version takes priority over the built-in one. Asks before overwriting; `-y`/`--yes` skips the question.
+- `forge template new`, `edit`, `reset`, `rm`, `ls` and `path`: manage templates. `new` and `edit` open an editor, or take an existing file with `--from`. `reset` brings back forge's original version of a built-in template.
+- Template versions: `.gitignore` (`generic`, `go`, `python`) and `LICENSE` (`mit`, `apache`, `gpl`, `agpl`, `bsd`) are built in, and users can add versions to any template, e.g. `forge template new .gitignore rust`.
+- Placeholders in every template: `{project-name}`, `{author}`, `{author-link}`, `{date}` and `{year}`.
+- `forge config global` command: edits and checks the personal settings (`user.author`, `user.github`, `user.license`, `user.editor`, `repo.init.templates`), created on first use in the user's config folder. `FORGE_CONFIG_DIR` overrides the location.
+- Editing opens a code editor if one is installed (VSCodium, VS Code, Cursor, Windsurf, Zed, Sublime Text), unless `user.editor`, `$VISUAL` or `$EDITOR` names another one. `nano` in `$EDITOR` is not treated as a choice, since some systems set it for everyone. Over SSH, a terminal editor is used.
+- `-e`/`--editor` on `forge template new`, `forge template edit` and `forge config global`: uses another editor once. If the editor in the personal settings is not installed, forge warns and uses another one, so the settings can always be opened.
+- Tests run on Linux, macOS and Windows for every push (`.github/workflows/test.yml`).
+- Tests for templates, personal settings and `forge repo init`.
+
+### Changed
+- `forge repo init` uses the user's own templates and default license, and adds the templates listed in `repo.init.templates`. A wrong language, license or template name now stops it before anything is created.
+- `forge report` suggests `forge template` for missing files.
+
+### Deprecated
+- `forge repo readme`, `license`, `gitignore` and `changelog`: they keep working and point to `forge template`. They will be removed in 2.0.0.
+
+### Fixed
+- `forge repo readme .` used `.` as the project name instead of the folder's name.
+- The author prompt only kept the first word of a full name.
+- The generated README linked to a broken GitHub address when the git user name contains spaces.
+
 ## [1.10.0] - 2026-12-22
 
 ### Added
