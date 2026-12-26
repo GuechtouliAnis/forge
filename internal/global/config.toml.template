@@ -1,0 +1,47 @@
+# forge personal settings
+#
+# These apply to you, on this machine, in every repository. This file lists
+# every personal setting there is. Edit it with `forge config global`.
+#
+# Project rules (commit format, env checks, blocked files, stale branches, the
+# report) are not personal: they live in each project's .forge.toml, so everyone
+# working on it gets the same result. `forge config new` creates that file with
+# all of its settings explained.
+#
+# To keep this folder somewhere else, set the FORGE_CONFIG_DIR environment
+# variable. Your templates are stored next to this file, in templates/.
+
+
+# ——— USER —————————————————————————————————————————————————————————————————————
+[user]
+# Your name. Fills in {author} in templates.
+# Empty: uses git config user.name, and asks if that is not set either.
+author = ""
+
+# Your GitHub username, without the @. Fills in {author-link} in templates as a
+# link to your profile.
+# Empty: uses your author name if it has no spaces, otherwise no link is made.
+github = ""
+
+# License used by `forge template LICENSE` and `forge repo init` when you do not
+# name one.
+# Values: "mit" | "apache" | "gpl" | "agpl" | "bsd", or a version you added with
+# `forge template new LICENSE <name>`. Empty: "mit".
+license = "mit"
+
+# Editor opened by `forge template new`, `forge template edit` and
+# `forge config global`, e.g. "codium", "code", "vim" or "nano".
+# Options are allowed: "code --new-window".
+# Empty: uses $VISUAL or $EDITOR if you set one, otherwise your code editor, or a
+# terminal editor if there is none. Use --editor to pick another one just once,
+# e.g. `forge config global --editor nano` if this setting is broken.
+editor = ""
+
+
+# ——— REPO INIT ————————————————————————————————————————————————————————————————
+[repo.init]
+# Templates that `forge repo init` adds to every new repository, on top of
+# .gitignore, README.md, LICENSE and CHANGELOG.md. See `forge template ls`.
+# Example: ["PLAN.md"], or ["PLAN.md@api"] for a specific version.
+# Empty: only the four standard files are created.
+templates = []

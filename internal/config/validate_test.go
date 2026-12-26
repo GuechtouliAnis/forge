@@ -131,3 +131,17 @@ func TestValidateEmptyFileIsClean(t *testing.T) {
 		t.Errorf("empty config should be valid (defaults): %+v", issues)
 	}
 }
+
+// Every setting must appear in the file `forge config new` creates.
+func TestTemplateListsEverySetting(t *testing.T) {
+	data, err := os.ReadFile("templates/.forge.toml.template")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shown := keyLines(data)
+	for _, k := range knownKeys() {
+		if _, ok := shown[k]; !ok {
+			t.Errorf("%s is missing from .forge.toml.template", k)
+		}
+	}
+}

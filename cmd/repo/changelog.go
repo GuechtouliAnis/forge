@@ -1,3 +1,5 @@
+// cmd/repo/changelog.go
+
 package cmdrepo
 
 import (
@@ -9,13 +11,14 @@ import (
 // Accepts an optional path arg — defaults to current directory if omitted.
 var changelogCmd = &cobra.Command{
 	Use:   "changelog [path]",
-	Short: "Generate a CHANGELOG.md scaffold for the current project",
+	Short: "Generate a CHANGELOG.md scaffold for the current project (use forge template)",
 	Args:  cobra.MaximumNArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		path := ""
 		if len(args) > 0 {
 			path = args[0]
 		}
+		moved("changelog", "CHANGELOG.md")
 		return repo.CreateChangelog(path)
 	},
 }

@@ -116,10 +116,10 @@ var knownFiles = map[string]struct {
 	hint     string
 	accepted []string
 }{
-	"readme":     {"forge repo readme", []string{"readme"}},
-	"license":    {"forge repo license", []string{"license", "licence", "copying", "unlicense"}},
-	"changelog":  {"forge repo changelog", []string{"changelog", "changes", "history"}},
-	".gitignore": {"forge repo gitignore", []string{".gitignore"}},
+	"readme":     {"forge template README.md", []string{"readme"}},
+	"license":    {"forge template LICENSE", []string{"license", "licence", "copying", "unlicense"}},
+	"changelog":  {"forge template CHANGELOG.md", []string{"changelog", "changes", "history"}},
+	".gitignore": {"forge template .gitignore", []string{".gitignore"}},
 }
 
 // checkFiles looks for report.required_files at the root. Matching is
@@ -295,9 +295,9 @@ func (r *Result) checkSafety(ctx context.Context, root, configDir string, cfg *c
 
 	// An existing .env that is neither tracked nor ignored is one
 	// `git add .` away from being committed.
-	envPath := resolve(configDir, cfg.Env.DefaultFile)
-	if len(envFiles) == 0 && exists(envPath) {
-		if _, err := gitOut(ctx, root, "check-ignore", "-q", envPath); err != nil {
+	if len(envFiles) == 0 && exists(resolve(configDir, cfg.Env.DefaultFile)) {
+		// run from configDir: a symlinked path is not always seen as inside root
+		if _, err := gitOut(ctx, configDir, "check-ignore", "-q", cfg.Env.DefaultFile); err != nil {
 			r.add("safety", Warn, cfg.Env.DefaultFile+" is not in .gitignore", "")
 		}
 	}

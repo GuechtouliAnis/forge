@@ -1,3 +1,5 @@
+// cmd/repo/gitignore.go
+
 package cmdrepo
 
 import (
@@ -10,7 +12,7 @@ import (
 // Defaults to a generic gitignore if no language is provided.
 var gitignoreCmd = &cobra.Command{
 	Use:   "gitignore [language] [path]",
-	Short: "Generate a .gitignore for the current project",
+	Short: "Generate a .gitignore for the current project (use forge template)",
 	Args:  cobra.MaximumNArgs(2),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		lang := ""
@@ -21,6 +23,7 @@ var gitignoreCmd = &cobra.Command{
 		if len(args) > 1 {
 			path = args[1]
 		}
+		moved("gitignore", ".gitignore")
 		return repo.CreateGitignore(lang, path)
 	},
 }

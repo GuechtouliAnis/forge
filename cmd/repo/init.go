@@ -1,3 +1,5 @@
+// cmd/repo/init.go
+
 package cmdrepo
 
 import (
@@ -7,7 +9,7 @@ import (
 
 // initCmd initializes a new git repository with forge scaffolding.
 // Accepts an optional path arg — defaults to current directory if omitted.
-// Lang and license default to generic/mit if not provided.
+// Lang defaults to generic, license to the one in the personal config or MIT.
 var repoInitCmd = &cobra.Command{
 	Use:   "init [path]",
 	Short: "Initialize a new git repository with forge scaffolding",
@@ -25,7 +27,7 @@ var repoInitCmd = &cobra.Command{
 
 // init registers the repo init command with the repo command.
 func init() {
-	repoInitCmd.Flags().String("lang", "", "language for .gitignore — py/python or go/golang")
-	repoInitCmd.Flags().String("license", "", "license type — mit, apache, gpl, agpl, bsd (default: mit)")
+	repoInitCmd.Flags().String("lang", "", ".gitignore version: go, python or one of yours (default: generic)")
+	repoInitCmd.Flags().String("license", "", "LICENSE version: mit, apache, gpl, agpl, bsd or one of yours (default: yours, or mit)")
 	repoCmd.AddCommand(repoInitCmd)
 }
